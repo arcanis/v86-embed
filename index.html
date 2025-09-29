@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8"/>
+    <link rel="stylesheet" href="./sources/index.css"/>
+    <script src="https://copy.sh/v86/build/libv86.js"></script>
+  </head>
+  <body>
+    <script type="module" src="./sources/index.ts"></script>
+    <script type="module">
+      document.addEventListener(`DOMContentLoaded`, () => {
+        const queryParameters = new URLSearchParams(window.location.search);
+
+        const biosUrl = queryParameters.get(`bios-url`);
+        const vgaBiosUrl = queryParameters.get(`vga-bios-url`);
+        const bzImageUrl = queryParameters.get(`bzimage-url`);
+
+        const v86Terminal = document.createElement(`v86-terminal`);
+
+        v86Terminal.setAttribute(`bios-url`, biosUrl ?? `${import.meta.env.BASE_URL}/seabios.bin`);
+        v86Terminal.setAttribute(`vga-bios-url`, vgaBiosUrl ?? `${import.meta.env.BASE_URL}/vgabios.bin`);
+        v86Terminal.setAttribute(`bzimage-url`, bzImageUrl ?? `${import.meta.env.BASE_URL}/bzimage.bin`);
+
+        document.body.appendChild(v86Terminal);
+      });
+    </script>
+  </body>
+</html>

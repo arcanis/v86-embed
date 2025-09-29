@@ -1,0 +1,22 @@
+{
+  "name": "v86-embed",
+  "type": "module",
+  "packageManager": "yarn@4.10.3",
+  "devDependencies": {
+    "@yarnpkg/eslint-config": "^3.1.0",
+    "eslint": "^9.36.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.7",
+    "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
+    "v86": "github:arcanis/v86#patch-1"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "preview": "vite preview"
+  }
+}
