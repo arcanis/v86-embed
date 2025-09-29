@@ -29,6 +29,10 @@ jobs:
 
       - name: Enable Corepack
         run: corepack enable
+      
+      - name: Install wasm32-unknown-unknown
+        run: |
+          rustup target add wasm32-unknown-unknown
 
       - name: Install dependencies
         run: yarn install
