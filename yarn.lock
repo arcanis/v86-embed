@@ -3881,16 +3881,16 @@ __metadata:
     "@yarnpkg/eslint-config": "npm:^3.1.0"
     eslint: "npm:^9.36.0"
     typescript: "npm:^5.9.2"
-    v86: "github:arcanis/v86#patch-1"
+    v86: ./v86-v0.5.tgz
     vite: "npm:^7.1.7"
     vitest: "npm:^3.2.4"
   languageName: unknown
   linkType: soft
 
-"v86@github:arcanis/v86#patch-1":
+"v86@file:./v86-v0.5.tgz::locator=v86-embed%40workspace%3A.":
   version: 0.5
-  resolution: "v86@https://github.com/arcanis/v86.git#commit=d7b1a91e7d3df1e29e1607c5ad7987c251ee1641"
-  checksum: 10c0/d19e02ad062644c3edbe56fb305ee391a1c80ee1a1a6478a279a9acc7185a0d7b17a5184243b9d0dc38d29a2475d0cbd368d92491c46006f72c95a8bf1e34510
+  resolution: "v86@file:./v86-v0.5.tgz#./v86-v0.5.tgz::hash=3b38c5&locator=v86-embed%40workspace%3A."
+  checksum: 10c0/24b0305fcd997b7a2b19929d11ced903d64d8c734dc5cf116f3453fad6cd2237728f6314c9c83d562d1e0a009a9db5dc5e8489a9a270d2c72e78aed1efcf07c1
   languageName: node
   linkType: hard
 

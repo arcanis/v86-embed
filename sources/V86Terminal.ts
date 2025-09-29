@@ -43,7 +43,7 @@ function makeEmulator({biosUrl, vgaBiosUrl, bzImageUrl}: {biosUrl: string, vgaBi
 
   const listeners = new Set<(data: Uint8Array) => void>();
 
-  emulator.add_listener(`serial0-output-byte` as Event, (byte: number) => {
+  emulator.add_listener(`serial0-output-byte`, (byte: number) => {
     listeners.forEach(fn => fn(Uint8Array.of(byte)));
   });
 
