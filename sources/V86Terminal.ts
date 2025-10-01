@@ -1,16 +1,29 @@
 import {FitAddon}                  from '@xterm/addon-fit';
+import {WebglAddon}                from '@xterm/addon-webgl';
 import xtermCss                    from '@xterm/xterm/css/xterm.css?raw';
 import {Terminal as XTermTerminal} from '@xterm/xterm';
 import wasmPath                    from 'v86/build/v86.wasm?url';
-import {Event, V86}                from 'v86';
+import {V86}                       from 'v86';
 
-function makeEmulator({biosUrl, vgaBiosUrl, bzImageUrl}: {biosUrl: string, vgaBiosUrl: string, bzImageUrl: string}) {
-  const hdBuffer = new ArrayBuffer(10 * 1024 * 1024);
+type EmulatorOptions = {
+  biosUrl: string;
+  vgaBiosUrl: string;
+  bzImageUrl: string;
+
+  hdSize: number;
+  memorySize: number;
+  vgaMemorySize: number;
+
+  screenContainer: HTMLElement | null;
+};
+
+function makeEmulator({hdSize, memorySize, vgaMemorySize, biosUrl, vgaBiosUrl, bzImageUrl, screenContainer}: EmulatorOptions) {
+  const hdBuffer = new ArrayBuffer(hdSize);
 
   const emulator = new V86({
     wasm_path: wasmPath,
-    memory_size: 128 * 1024 * 1024,
-    vga_memory_size: 8 * 1024 * 1024,
+    memory_size: memorySize,
+    vga_memory_size: vgaMemorySize,
 
     bios: {
       url: biosUrl,
@@ -37,6 +50,8 @@ function makeEmulator({biosUrl, vgaBiosUrl, bzImageUrl}: {biosUrl: string, vgaBi
     disable_mouse: true,
     disable_speaker: true,
     filesystem: {},
+
+    screen_container: screenContainer,
 
     autostart: true,
   });
@@ -69,8 +84,8 @@ function makeEmulator({biosUrl, vgaBiosUrl, bzImageUrl}: {biosUrl: string, vgaBi
 function makeTerminal() {
   const terminal = new XTermTerminal({
     cursorBlink: true,
-    fontFamily: `Monaco, Menlo, "Ubuntu Mono", monospace`,
-    fontSize: 14,
+    fontFamily: `FiraCodeNerdFont, monospace`,
+    fontSize: 12,
     theme: {
       background: `#000000`,
       foreground: `#ffffff`,
@@ -78,6 +93,8 @@ function makeTerminal() {
       cursorAccent: `#000000`,
     },
   });
+
+  window.terminal = terminal;
 
   const fitAddon = new FitAddon();
   terminal.loadAddon(fitAddon);
@@ -89,6 +106,10 @@ function makeTerminal() {
   });
 
   return {
+    clear: () => {
+      terminal.reset();
+    },
+
     resize: () => {
       fitAddon.fit();
     },
@@ -124,6 +145,7 @@ class V86Terminal extends HTMLElement {
   private emulator: ReturnType<typeof makeEmulator> | null = null;
 
   private cleanupFunctions: Array<() => void> = [];
+  private currentBzImageBlobUrl: string | null = null;
 
   constructor() {
     super();
@@ -135,6 +157,60 @@ class V86Terminal extends HTMLElement {
     this.terminalInstance.onData(data => {
       this.emulator?.write(data);
     });
+
+    this.setupDragAndDrop();
+  }
+
+  private setupDragAndDrop() {
+    const handleDragOver = (e: DragEvent) => {
+      e.preventDefault();
+      e.dataTransfer!.dropEffect = `copy`;
+      this.classList.add(`drag-over`);
+    };
+
+    const handleDragLeave = (e: DragEvent) => {
+      e.preventDefault();
+      this.classList.remove(`drag-over`);
+    };
+
+    const handleDrop = (e: DragEvent) => {
+      e.preventDefault();
+      this.classList.remove(`drag-over`);
+
+      const files = e.dataTransfer?.files;
+      if (!files || files.length === 0)
+        return;
+
+      const file = files[0];
+      if (file) {
+        this.handleFileUpload(file);
+      }
+    };
+
+    this.addEventListener(`dragover`, handleDragOver);
+    this.addEventListener(`dragleave`, handleDragLeave);
+    this.addEventListener(`drop`, handleDrop);
+
+    // Store cleanup functions
+    this.cleanupFunctions.push(() => {
+      this.removeEventListener(`dragover`, handleDragOver);
+      this.removeEventListener(`dragleave`, handleDragLeave);
+      this.removeEventListener(`drop`, handleDrop);
+    });
+  }
+
+  private handleFileUpload(file: File) {
+    // Clean up previous blob URL
+    if (this.currentBzImageBlobUrl) {
+      URL.revokeObjectURL(this.currentBzImageBlobUrl);
+      this.currentBzImageBlobUrl = null;
+    }
+
+    // Create new blob URL
+    this.currentBzImageBlobUrl = URL.createObjectURL(file);
+
+    // Update the bzimage-url attribute, which will trigger attributeChangedCallback
+    this.setAttribute(`bzimage-url`, this.currentBzImageBlobUrl);
   }
 
   private initializeEmulator() {
@@ -147,6 +223,10 @@ class V86Terminal extends HTMLElement {
     const vgaBiosUrl = this.getAttribute(`vga-bios-url`);
     const bzImageUrl = this.getAttribute(`bzimage-url`);
 
+    const hdSize = this.getAttribute(`hd-size`);
+    const memorySize = this.getAttribute(`memory-size`);
+    const vgaMemorySize = this.getAttribute(`vga-memory-size`);
+
     if (!biosUrl || !vgaBiosUrl || !bzImageUrl)
       return;
 
@@ -154,7 +234,15 @@ class V86Terminal extends HTMLElement {
       biosUrl,
       vgaBiosUrl,
       bzImageUrl,
+
+      hdSize: hdSize ? parseInt(hdSize) : 32 * 1024 * 1024,
+      memorySize: memorySize ? parseInt(memorySize) : 128 * 1024 * 1024,
+      vgaMemorySize: vgaMemorySize ? parseInt(vgaMemorySize) : 8 * 1024 * 1024,
+
+      screenContainer: this.shadowRoot!.querySelector(`.screen-container`)!,
     });
+
+    this.terminalInstance.clear();
 
     // Set up data flow between emulator and terminal
     this.emulator.onData(data => {
@@ -250,6 +338,15 @@ class V86Terminal extends HTMLElement {
           width: 100%;
         }
 
+        .screen-container {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          z-index: 1000;
+        }
+
         #xterm-container {
           position: absolute;
           top: 0;
@@ -294,6 +391,12 @@ class V86Terminal extends HTMLElement {
     if (this.emulator) {
       this.emulator.destroy();
       this.emulator = null;
+    }
+
+    // Clean up blob URL
+    if (this.currentBzImageBlobUrl) {
+      URL.revokeObjectURL(this.currentBzImageBlobUrl);
+      this.currentBzImageBlobUrl = null;
     }
   }
 }

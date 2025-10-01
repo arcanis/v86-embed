@@ -1,3 +1,10 @@
+@font-face {
+  font-family: 'FiraCodeNerdFont';
+  src: url("/FiraCodeNerdFont-Regular.ttf") format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
 html, body {
   margin: 0;
 }
